@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Tema dasar Activity. Warna aplikasi diatur di Compose (TernakKUTheme) -->
-    <style name="Theme.TernakKU" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Tema dasar Activity. Warna aplikasi diatur di Compose (TernakKUTheme).
+         Parent dibuat gelap supaya ikon status bar berwarna terang. -->
+    <style name="Theme.TernakKU" parent="android:Theme.Material.NoActionBar" />
 </resources>
