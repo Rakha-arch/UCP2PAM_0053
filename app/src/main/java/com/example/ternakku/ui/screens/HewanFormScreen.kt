@@ -1,5 +1,6 @@
 package com.example.ternakku.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +12,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,12 +42,9 @@ import com.example.ternakku.viewmodel.HewanFormUiState
 import com.example.ternakku.viewmodel.HewanFormViewModel
 
 /**
- * Form hewan yang dipakai untuk TAMBAH dan EDIT.
+ * Form hewan untuk TAMBAH dan EDIT.
  *
  * @param hewanId null = mode tambah, berisi id = mode edit
- *                (data lama diambil dan langsung mengisi form)
- * @param onBack kembali tanpa menyimpan
- * @param onSuccess kembali setelah data berhasil disimpan
  */
 @Composable
 fun HewanFormScreen(
@@ -54,12 +55,10 @@ fun HewanFormScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Tentukan mode tambah/edit saat halaman dibuka
     LaunchedEffect(hewanId) {
         viewModel.mulai(hewanId)
     }
 
-    // Setelah server menjawab sukses, kembali ke halaman sebelumnya
     LaunchedEffect(state.isSuccess) {
         if (state.isSuccess) onSuccess()
     }
@@ -89,25 +88,36 @@ private fun HewanFormContent(
     onRetryLoad: () -> Unit,
     onBack: () -> Unit
 ) {
-    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(vertical = 8.dp)
         ) {
-            // Bagian atas: tombol kembali (posisi sama dengan halaman detail)
+            // Bar atas
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onBack, enabled = !state.isLoading) {
-                    Text(text = "Kembali")
+                    Text(text = "Kembali", style = MaterialTheme.typography.labelLarge)
                 }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = if (state.isEdit) "Edit Hewan" else "Tambah Hewan",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.size(64.dp))
             }
 
             when {
-                // Mode edit: sedang mengambil data lama
                 state.isLoadingData -> Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -115,7 +125,6 @@ private fun HewanFormContent(
                     CircularProgressIndicator()
                 }
 
-                // Mode edit: gagal mengambil data lama
                 state.loadErrorMessage != null -> Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -130,13 +139,12 @@ private fun HewanFormContent(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onRetryLoad) {
+                        Button(onClick = onRetryLoad, shape = RoundedCornerShape(12.dp)) {
                             Text(text = "Coba lagi")
                         }
                     }
                 }
 
-                // Form siap dipakai
                 else -> FormIsi(
                     state = state,
                     onNamaChange = onNamaChange,
@@ -144,7 +152,8 @@ private fun HewanFormContent(
                     onTanggalChange = onTanggalChange,
                     onHargaChange = onHargaChange,
                     onStatusChange = onStatusChange,
-                    onSimpan = onSimpan
+                    onSimpan = onSimpan,
+                    onBack = onBack
                 )
             }
         }
@@ -159,22 +168,24 @@ private fun FormIsi(
     onTanggalChange: (String) -> Unit,
     onHargaChange: (String) -> Unit,
     onStatusChange: (String) -> Unit,
-    onSimpan: () -> Unit
+    onSimpan: () -> Unit,
+    onBack: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = 20.dp)
     ) {
-        // Judul berubah sesuai mode
+        Spacer(modifier = Modifier.height(8.dp))
+
         Text(
-            text = if (state.isEdit) "Edit Hewan" else "Tambah Hewan",
+            text = if (state.isEdit) "Edit data hewan" else "Data hewan baru",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.primary
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         OutlinedTextField(
             value = state.nama,
@@ -184,11 +195,13 @@ private fun FormIsi(
             enabled = !state.isLoading,
             isError = state.namaError != null,
             supportingText = state.namaError?.let { { Text(it) } },
+            shape = RoundedCornerShape(14.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            colors = formFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = state.jenis,
@@ -198,11 +211,13 @@ private fun FormIsi(
             enabled = !state.isLoading,
             isError = state.jenisError != null,
             supportingText = state.jenisError?.let { { Text(it) } },
+            shape = RoundedCornerShape(14.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            colors = formFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = state.tanggalLahir,
@@ -212,24 +227,28 @@ private fun FormIsi(
             enabled = !state.isLoading,
             isError = state.tanggalError != null,
             supportingText = state.tanggalError?.let { { Text(it) } },
+            shape = RoundedCornerShape(14.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            colors = formFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         OutlinedTextField(
             value = state.harga,
             onValueChange = onHargaChange,
-            label = { Text("Harga") },
+            label = { Text("Harga (Rp)") },
             singleLine = true,
             enabled = !state.isLoading,
             isError = state.hargaError != null,
             supportingText = state.hargaError?.let { { Text(it) } },
+            shape = RoundedCornerShape(14.dp),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Done
             ),
+            colors = formFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -256,7 +275,6 @@ private fun FormIsi(
             )
         }
 
-        // Pesan gagal dari server
         if (state.errorMessage != null) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
@@ -268,21 +286,37 @@ private fun FormIsi(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Button(
-            onClick = onSimpan,
-            enabled = !state.isLoading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-        ) {
-            if (state.isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            } else {
-                Text(text = "Simpan", style = MaterialTheme.typography.labelLarge)
+        // Tombol aksi
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = onBack,
+                enabled = !state.isLoading,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp)
+            ) {
+                Text(text = "Batal", style = MaterialTheme.typography.labelLarge)
+            }
+
+            Button(
+                onClick = onSimpan,
+                enabled = !state.isLoading,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp)
+            ) {
+                if (state.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(text = "Simpan", style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
 
@@ -290,14 +324,26 @@ private fun FormIsi(
     }
 }
 
+/** Warna field agar menyatu dengan tema gelap */
+@Composable
+private fun formFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    cursorColor = MaterialTheme.colorScheme.primary,
+    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+)
+
 // ---------------- Preview ----------------
 
-@Preview(showBackground = true, name = "Form - tambah (kosong)")
+@Preview(showBackground = true, name = "Form - tambah")
 @Composable
 private fun FormTambahPreview() {
     TernakKUTheme {
         HewanFormContent(
-            state = HewanFormUiState(),
+            state = HewanFormUiState(isLoadingData = false),
             onNamaChange = {},
             onJenisChange = {},
             onTanggalChange = {},
@@ -310,41 +356,19 @@ private fun FormTambahPreview() {
     }
 }
 
-@Preview(showBackground = true, name = "Form - edit (terisi data lama)")
+@Preview(showBackground = true, name = "Form - edit")
 @Composable
 private fun FormEditPreview() {
     TernakKUTheme {
         HewanFormContent(
             state = HewanFormUiState(
                 isEdit = true,
-                nama = "Kambing Anubis",
-                jenis = "Kambing",
-                tanggalLahir = "2023-05-20",
-                harga = "45000000",
+                isLoadingData = false,
+                nama = "Sapi Limousin",
+                jenis = "Sapi",
+                tanggalLahir = "2024-01-15",
+                harga = "18500000",
                 status = "tersedia"
-            ),
-            onNamaChange = {},
-            onJenisChange = {},
-            onTanggalChange = {},
-            onHargaChange = {},
-            onStatusChange = {},
-            onSimpan = {},
-            onRetryLoad = {},
-            onBack = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, name = "Form - error isian")
-@Composable
-private fun FormErrorPreview() {
-    TernakKUTheme {
-        HewanFormContent(
-            state = HewanFormUiState(
-                namaError = "Nama hewan wajib diisi",
-                jenisError = "Jenis hewan wajib diisi",
-                tanggalError = "Format tanggal harus YYYY-MM-DD, contoh 2023-05-20",
-                hargaError = "Harga wajib diisi"
             ),
             onNamaChange = {},
             onJenisChange = {},
