@@ -11,11 +11,14 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.ternakku.data.remote.SessionManager
 import com.example.ternakku.ui.screens.CatalogScreen
+import com.example.ternakku.ui.screens.DetailScreen
 import com.example.ternakku.ui.screens.LoginScreen
 import com.example.ternakku.viewmodel.SessionViewModel
 
@@ -78,8 +81,8 @@ fun AppNavHost(
         // ---------------- KATALOG ----------------
         composable(Routes.CATALOG) {
             CatalogScreen(
-                onHewanClick = { _ ->
-                    // Halaman detail dibuat pada tahap berikutnya
+                onHewanClick = { id ->
+                    navController.navigate(Routes.hewanDetail(id))
                 },
                 onLogout = {
                     sessionViewModel.logout {
@@ -89,6 +92,19 @@ fun AppNavHost(
                         }
                     }
                 }
+            )
+        }
+
+        // ---------------- DETAIL HEWAN ----------------
+        composable(
+            route = Routes.HEWAN_DETAIL,
+            arguments = listOf(navArgument(Routes.ARG_HEWAN_ID) { type = NavType.IntType })
+        ) { backStackEntry ->
+            val hewanId = backStackEntry.arguments?.getInt(Routes.ARG_HEWAN_ID) ?: 0
+
+            DetailScreen(
+                hewanId = hewanId,
+                onBack = { navController.popBackStack() }
             )
         }
     }
