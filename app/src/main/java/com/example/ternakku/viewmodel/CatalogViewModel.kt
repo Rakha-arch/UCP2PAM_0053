@@ -13,22 +13,59 @@ import kotlinx.coroutines.launch
 
 /**
  * Kondisi halaman katalog.
- * [isEmpty] dipakai UI untuk membedakan "sedang memuat / error" dengan
- * "sudah selesai dimuat tapi memang belum ada data".
+ *
+ * [filteredList] = hasil pencarian yang ditampilkan.
+ * [isEmpty]      = belum ada data sama sekali dari server.
+ * [isNoResult]   = ada data, tapi tidak ada yang cocok dengan kata kunci.
  */
 data class CatalogUiState(
     val isLoading: Boolean = false,
     val hewanList: List<Hewan> = emptyList(),
+    val query: String = "",
     val errorMessage: String? = null
 ) {
+    val filteredList: List<Hewan>
+        get() {
+            val kataKunci = query.trim()
+            if (kataKunci.isEmpty()) return hewanList
+
+            return hewanList.filter { hewan ->
+                hewan.nama?.contains(kataKunci, ignoreCase = true) == true ||
+                    hewan.jenis?.contains(kataKunci, ignoreCase = true) == true
+            }
+        }
+
     val isEmpty: Boolean
         get() = !isLoading && errorMessage == null && hewanList.isEmpty()
+
+    val isNoResult: Boolean
+        get() = !isLoading &&
+            errorMessage == null &&
+            hewanList.isNotEmpty() &&
+            filteredList.isEmpty()
 }
 
 /**
  * ViewModel halaman katalog (daftar hewan).
- * Data diambil sekali saat halaman dibuka; tombol "Coba lagi" memanggil
- * [loadData] ulang.
+ *
+ * ================= PENCARIAN: DIFILTER DI APLIKASI =================
+ * Backend TernakKU TIDAK punya endpoint pencarian:
+ *   - tidak ada route seperti /hewan/search
+ *   - GET /api/v1/hewan tidak menerima parameter ?q= / ?nama= / ?jenis=
+ *     (controller getMany hanya memanggil HewanService.getAll() lalu
+ *      mengurutkan createdAt DESC)
+ *   - tidak ada pemakaian req.query sama sekali di kode backend
+ *
+ * Karena itu pencarian dilakukan sendiri di aplikasi: seluruh data yang
+ * sudah diambil disaring berdasarkan nama dan jenis, tanpa membedakan
+ * huruf besar/kecil. Cara ini tidak menambah request ke server dan
+ * hasilnya langsung muncul saat user mengetik.
+ *
+ * Konsekuensinya: data harus sudah dimuat semua (memang begitu, karena
+ * GET /hewan mengembalikan seluruh data). Kalau nanti jumlah hewan
+ * sangat banyak atau backend menambah parameter pencarian, bagian
+ * [filteredList] ini yang perlu diganti menjadi pemanggilan API.
+ * ==================================================================
  */
 class CatalogViewModel : ViewModel() {
 
@@ -58,5 +95,10 @@ class CatalogViewModel : ViewModel() {
                 ApiResult.Loading -> Unit
             }
         }
+    }
+
+    /** Dipanggil setiap kali isi kolom pencarian berubah (tanpa request baru) */
+    fun onQueryChange(value: String) {
+        _uiState.update { it.copy(query = value) }
     }
 }

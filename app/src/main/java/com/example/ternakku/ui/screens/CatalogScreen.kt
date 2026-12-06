@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,8 +40,8 @@ import com.example.ternakku.viewmodel.CatalogViewModel
 
 /**
  * Halaman daftar katalog hewan.
- * Menampilkan empat kondisi: memuat, kosong, gagal (dengan tombol coba lagi),
- * dan berisi daftar hewan.
+ * Menampilkan kondisi: memuat, gagal (dengan tombol coba lagi), kosong,
+ * tidak ada hasil pencarian, dan daftar hewan.
  *
  * @param onHewanClick membuka halaman detail hewan
  * @param onAddClick membuka form tambah hewan
@@ -54,7 +57,7 @@ fun CatalogScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Dimuat setiap kali halaman ini tampil, sehingga daftar ikut ter-update
-    // setelah user selesai menambah data di halaman lain.
+    // setelah user menambah/mengubah/menghapus data di halaman lain.
     LaunchedEffect(Unit) {
         viewModel.loadData()
     }
@@ -64,6 +67,7 @@ fun CatalogScreen(
         onHewanClick = onHewanClick,
         onAddClick = onAddClick,
         onLogout = onLogout,
+        onQueryChange = viewModel::onQueryChange,
         onRetry = viewModel::loadData
     )
 }
@@ -74,6 +78,7 @@ private fun CatalogContent(
     onHewanClick: (Int) -> Unit,
     onAddClick: () -> Unit,
     onLogout: () -> Unit,
+    onQueryChange: (String) -> Unit,
     onRetry: () -> Unit
 ) {
     Scaffold(
@@ -118,6 +123,20 @@ private fun CatalogContent(
                 }
             }
 
+            // Kolom pencarian: hanya muncul kalau sudah ada data
+            if (state.hewanList.isNotEmpty()) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = onQueryChange,
+                    label = { Text("Cari hewan") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+
             when {
                 // 1. Sedang memuat
                 state.isLoading -> CenterBox {
@@ -140,7 +159,7 @@ private fun CatalogContent(
                     }
                 }
 
-                // 3. Berhasil dimuat tapi belum ada data
+                // 3. Berhasil dimuat tapi belum ada data sama sekali
                 state.isEmpty -> CenterBox {
                     Text(
                         text = "Belum ada data hewan.",
@@ -150,7 +169,17 @@ private fun CatalogContent(
                     )
                 }
 
-                // 4. Ada data
+                // 4. Ada data, tapi kata kunci tidak menemukan apa pun
+                state.isNoResult -> CenterBox {
+                    Text(
+                        text = "Tidak ada hewan yang cocok dengan \"${state.query.trim()}\".",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                // 5. Ada data (sudah disaring sesuai pencarian)
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     // Padding bawah dilebihkan supaya kartu terakhir tidak
@@ -158,7 +187,7 @@ private fun CatalogContent(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(state.hewanList) { hewan ->
+                    items(state.filteredList) { hewan ->
                         HewanCard(
                             hewan = hewan,
                             onClick = { hewan.id?.let(onHewanClick) }
@@ -205,6 +234,7 @@ private fun CatalogContentPreview() {
             onHewanClick = {},
             onAddClick = {},
             onLogout = {},
+            onQueryChange = {},
             onRetry = {}
         )
     }
@@ -219,6 +249,7 @@ private fun CatalogContentEmptyPreview() {
             onHewanClick = {},
             onAddClick = {},
             onLogout = {},
+            onQueryChange = {},
             onRetry = {}
         )
     }
@@ -233,6 +264,7 @@ private fun CatalogContentErrorPreview() {
             onHewanClick = {},
             onAddClick = {},
             onLogout = {},
+            onQueryChange = {},
             onRetry = {}
         )
     }
@@ -247,6 +279,22 @@ private fun CatalogContentLoadingPreview() {
             onHewanClick = {},
             onAddClick = {},
             onLogout = {},
+            onQueryChange = {},
+            onRetry = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Katalog - pencarian tidak ketemu")
+@Composable
+private fun CatalogContentNoResultPreview() {
+    TernakKUTheme {
+        CatalogContent(
+            state = CatalogUiState(hewanList = listOf(contohHewan), query = "sapi"),
+            onHewanClick = {},
+            onAddClick = {},
+            onLogout = {},
+            onQueryChange = {},
             onRetry = {}
         )
     }
