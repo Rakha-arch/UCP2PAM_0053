@@ -1,47 +1,31 @@
 package com.example.ternakku
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import com.example.ternakku.ui.screens.LoginScreen
 import com.example.ternakku.ui.theme.TernakKUTheme
 
+/**
+ * Activity utama. Untuk sementara langsung menampilkan halaman login;
+ * nanti diganti Navigation Compose saat halaman lain sudah ada.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             TernakKUTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                LoginScreen(
+                    onLoginSuccess = {
+                        // Halaman utama belum ada, jadi keberhasilan login
+                        // untuk sementara ditandai dengan Toast.
+                        Toast.makeText(this, "Login berhasil", Toast.LENGTH_SHORT).show()
+                    }
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    TernakKUTheme {
-        Greeting("Android")
     }
 }
