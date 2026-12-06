@@ -74,12 +74,32 @@ class CatalogViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(CatalogUiState())
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()
 
-    // Catatan: data TIDAK dimuat di init, melainkan dipicu CatalogScreen
-    // setiap kali halaman tampil, supaya daftar ter-update setelah menambah data.
-    fun loadData() {
-        // Cegah request ganda saat tombol ditekan berkali-kali
-        if (_uiState.value.isLoading) return
+    // Penanda data sudah pernah diambil dari server
+    private var sudahDimuat = false
 
+    /**
+     * Dipanggil CatalogScreen saat halaman tampil.
+     *
+     * Data hanya diambil SEKALI. Ini penting: LaunchedEffect di layar ikut
+     * jalan ulang setiap kali layar dibuat ulang (misal HP diputar), padahal
+     * ViewModel beserta datanya masih hidup. Tanpa penanda ini, memutar layar
+     * akan memunculkan spinner dan menimpa daftar yang sudah tampil.
+     */
+    fun loadData() {
+        if (_uiState.value.isLoading) return
+        if (sudahDimuat) return
+
+        sudahDimuat = true
+        ambilData()
+    }
+
+    /** Ambil ulang paksa, dipakai tombol "Coba lagi" */
+    fun muatUlang() {
+        if (_uiState.value.isLoading) return
+        ambilData()
+    }
+
+    private fun ambilData() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 

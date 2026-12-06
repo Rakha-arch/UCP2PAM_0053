@@ -49,7 +49,7 @@ fun HewanCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                StatusLabel(status = hewan.status)
+                StatusChip(status = hewan.status)
             }
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -71,9 +71,9 @@ fun HewanCard(
     }
 }
 
-/** Label kecil "tersedia" / "terjual" dengan warna berbeda */
+/** Label kecil "tersedia" / "terjual" dengan warna berbeda. Dipakai juga di halaman detail. */
 @Composable
-private fun StatusLabel(status: String?) {
+fun StatusChip(status: String?) {
     val warna = if (status.equals("terjual", ignoreCase = true)) StatusTerjual else StatusTersedia
 
     Surface(

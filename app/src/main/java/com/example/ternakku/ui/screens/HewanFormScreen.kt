@@ -94,10 +94,13 @@ private fun HewanFormContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .padding(vertical = 8.dp)
         ) {
-            // Bagian atas
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Bagian atas: tombol kembali (posisi sama dengan halaman detail)
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 TextButton(onClick = onBack, enabled = !state.isLoading) {
                     Text(text = "Kembali")
                 }
@@ -162,6 +165,7 @@ private fun FormIsi(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp)
     ) {
         // Judul berubah sesuai mode
         Text(

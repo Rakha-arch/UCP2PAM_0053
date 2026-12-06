@@ -66,6 +66,18 @@ fun AppNavHost(
 
     NavHost(navController = navController, startDestination = start) {
 
+        /**
+         * Setelah data berubah (tambah/ubah/hapus), katalog dibuka ulang
+         * sebagai entri baru. Dengan begitu ViewModel katalog yang baru
+         * langsung memuat data terbaru dari server, tanpa perlu sinyal
+         * tambahan antar-layar.
+         */
+        fun bukaKatalogBaru() {
+            navController.navigate(Routes.CATALOG) {
+                popUpTo(Routes.CATALOG) { inclusive = true }
+            }
+        }
+
         // ---------------- LOGIN ----------------
         composable(Routes.LOGIN) {
             LoginScreen(
@@ -105,9 +117,9 @@ fun AppNavHost(
                 hewanId = null, // null = mode tambah
                 onBack = { navController.popBackStack() },
                 onSuccess = {
-                    // Kembali ke daftar; CatalogScreen memuat ulang datanya
-                    // sendiri setiap kali tampil, jadi data baru langsung muncul
-                    navController.popBackStack()
+                    // Data baru sudah tersimpan: kembali ke daftar yang
+                    // dimuat ulang supaya hewan baru langsung terlihat
+                    bukaKatalogBaru()
                 }
             )
         }
@@ -123,9 +135,9 @@ fun AppNavHost(
                 hewanId = hewanId, // berisi id = mode edit, form terisi data lama
                 onBack = { navController.popBackStack() },
                 onSuccess = {
-                    // Kembali ke detail; DetailScreen memuat ulang datanya
-                    // sendiri setiap kali tampil
-                    navController.popBackStack()
+                    // Perubahan tersimpan: kembali ke daftar yang dimuat ulang
+                    // supaya data terbaru langsung terlihat
+                    bukaKatalogBaru()
                 }
             )
         }
@@ -141,7 +153,7 @@ fun AppNavHost(
                 hewanId = hewanId,
                 onBack = { navController.popBackStack() },
                 onEdit = { navController.navigate(Routes.hewanEdit(hewanId)) },
-                onDeleted = { navController.popBackStack() }
+                onDeleted = { bukaKatalogBaru() }
             )
         }
     }

@@ -39,10 +39,19 @@ class DetailViewModel : ViewModel() {
     // Id terakhir yang dimuat, dipakai tombol "Coba lagi" dan saat menghapus
     private var hewanId: Int? = null
 
+    // Id yang datanya sudah ada di state, supaya tidak diambil ulang
+    // saat layar dibuat ulang (misal HP diputar)
+    private var idDimuat: Int? = null
+
     /** Dipanggil sekali saat halaman detail dibuka */
     fun load(id: Int) {
         hewanId = id
         if (_uiState.value.isLoading) return
+
+        // Data id ini sudah ada: jangan ambil ulang, supaya layar tidak
+        // "reset" jadi spinner ketika diputar
+        if (idDimuat == id) return
+        idDimuat = id
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -62,7 +71,8 @@ class DetailViewModel : ViewModel() {
     }
 
     /** Muat ulang data yang sama setelah gagal */
-    fun retry() {
+    fun muatUlang() {
+        idDimuat = null
         hewanId?.let { load(it) }
     }
 

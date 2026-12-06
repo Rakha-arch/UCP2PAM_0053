@@ -1,5 +1,6 @@
 package com.example.ternakku.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ternakku.data.model.Hewan
+import com.example.ternakku.ui.components.StatusChip
 import com.example.ternakku.ui.components.formatRupiah
 import com.example.ternakku.ui.components.formatTanggal
 import com.example.ternakku.ui.theme.TernakKUTheme
@@ -70,7 +74,7 @@ fun DetailScreen(
         state = state,
         onBack = onBack,
         onEdit = onEdit,
-        onRetry = viewModel::retry,
+        onRetry = viewModel::muatUlang,
         onHapus = viewModel::hapus
     )
 }
@@ -149,20 +153,31 @@ private fun DetailContent(
                 else -> Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        // Bisa digulir: jaga-jaga kalau layar pendek atau
+                        // ukuran font perangkat diperbesar
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 24.dp, vertical = 8.dp)
                 ) {
-                    Text(
-                        text = hewan.nama.orEmpty(),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    // Judul + label status (sama seperti di kartu katalog)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = hewan.nama.orEmpty(),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatusChip(status = hewan.status)
+                    }
 
                     Spacer(modifier = Modifier.height(24.dp))
 
                     DetailRow(label = "Jenis", value = hewan.jenis.orEmpty())
                     DetailRow(label = "Tanggal lahir", value = formatTanggal(hewan.tanggalLahir))
                     DetailRow(label = "Harga", value = formatRupiah(hewan.harga))
-                    DetailRow(label = "Status", value = hewan.status.orEmpty())
 
                     Spacer(modifier = Modifier.height(24.dp))
 

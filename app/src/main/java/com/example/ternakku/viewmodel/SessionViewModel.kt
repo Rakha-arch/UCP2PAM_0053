@@ -35,7 +35,14 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
      */
     private fun checkSession() {
         viewModelScope.launch {
-            val token = tokenDataStore.getToken()
+            // DataStore bisa gagal dibaca (misal file-nya rusak). Kalau itu
+            // terjadi, jangan sampai aplikasi crash saat dibuka: anggap saja
+            // belum login.
+            val token = try {
+                tokenDataStore.getToken()
+            } catch (e: Exception) {
+                null
+            }
 
             if (token.isNullOrBlank()) {
                 _startRoute.value = Routes.LOGIN

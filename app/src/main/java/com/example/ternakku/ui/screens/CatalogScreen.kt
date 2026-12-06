@@ -68,7 +68,7 @@ fun CatalogScreen(
         onAddClick = onAddClick,
         onLogout = onLogout,
         onQueryChange = viewModel::onQueryChange,
-        onRetry = viewModel::loadData
+        onRetry = viewModel::muatUlang
     )
 }
 
