@@ -1,5 +1,6 @@
 package com.example.ternakku.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,17 +11,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,12 +44,8 @@ import com.example.ternakku.viewmodel.CatalogViewModel
 
 /**
  * Halaman daftar katalog hewan.
- * Menampilkan kondisi: memuat, gagal (dengan tombol coba lagi), kosong,
- * tidak ada hasil pencarian, dan daftar hewan.
- *
- * @param onHewanClick membuka halaman detail hewan
- * @param onAddClick membuka form tambah hewan
- * @param onLogout keluar dari akun
+ * Kondisi yang ditangani: memuat, gagal, kosong, tidak ada hasil pencarian,
+ * dan daftar berisi data.
  */
 @Composable
 fun CatalogScreen(
@@ -56,8 +56,6 @@ fun CatalogScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Dimuat setiap kali halaman ini tampil, sehingga daftar ikut ter-update
-    // setelah user menambah/mengubah/menghapus data di halaman lain.
     LaunchedEffect(Unit) {
         viewModel.loadData()
     }
@@ -83,12 +81,19 @@ private fun CatalogContent(
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddClick) {
-                Text(
-                    text = "+",
-                    style = MaterialTheme.typography.headlineMedium
-                )
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Button(
+                    onClick = onAddClick,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .height(52.dp)
+                ) {
+                    Text(text = "+ Tambah Hewan", style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     ) { innerPadding ->
@@ -97,11 +102,11 @@ private fun CatalogContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Bagian atas: judul + tombol logout
+            // Judul + tombol logout
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+                    .padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -112,38 +117,49 @@ private fun CatalogContent(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Daftar hewan ternak",
+                        text = "Sistem Manajemen Peternakan",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                TextButton(onClick = onLogout) {
-                    Text(text = "Logout")
+                OutlinedButton(
+                    onClick = onLogout,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text(text = "Keluar", style = MaterialTheme.typography.labelSmall)
                 }
             }
 
-            // Kolom pencarian: hanya muncul kalau sudah ada data
+            // Kolom pencarian
             if (state.hewanList.isNotEmpty()) {
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = onQueryChange,
-                    label = { Text("Cari hewan") },
+                    label = { Text("Cari nama atau jenis hewan") },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
                 )
             }
 
             when {
-                // 1. Sedang memuat
-                state.isLoading -> CenterBox {
-                    CircularProgressIndicator()
-                }
+                state.isLoading -> CenterBox { CircularProgressIndicator() }
 
-                // 2. Gagal memuat (termasuk gangguan jaringan / sesi habis)
                 state.errorMessage != null -> CenterBox {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
@@ -153,23 +169,24 @@ private fun CatalogContent(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onRetry) {
+                        Button(
+                            onClick = onRetry,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
                             Text(text = "Coba lagi")
                         }
                     }
                 }
 
-                // 3. Berhasil dimuat tapi belum ada data sama sekali
                 state.isEmpty -> CenterBox {
                     Text(
-                        text = "Belum ada data hewan.",
+                        text = "Belum ada data hewan.\nTekan tombol di bawah untuk menambah.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }
 
-                // 4. Ada data, tapi kata kunci tidak menemukan apa pun
                 state.isNoResult -> CenterBox {
                     Text(
                         text = "Tidak ada hewan yang cocok dengan \"${state.query.trim()}\".",
@@ -179,12 +196,9 @@ private fun CatalogContent(
                     )
                 }
 
-                // 5. Ada data (sudah disaring sesuai pencarian)
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    // Padding bawah dilebihkan supaya kartu terakhir tidak
-                    // tertutup tombol tambah (+)
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(state.filteredList) { hewan ->
@@ -199,7 +213,6 @@ private fun CatalogContent(
     }
 }
 
-/** Kotak tengah untuk isi kondisi loading / kosong / error */
 @Composable
 private fun CenterBox(content: @Composable () -> Unit) {
     Box(
@@ -212,14 +225,14 @@ private fun CenterBox(content: @Composable () -> Unit) {
     }
 }
 
-// ---------------- Preview tiap kondisi ----------------
+// ---------------- Preview ----------------
 
 private val contohHewan = Hewan(
     id = 1,
-    nama = "Kambing Anubis",
-    jenis = "Kambing",
-    tanggalLahir = "2023-05-20",
-    harga = 45_000_000,
+    nama = "Sapi Limousin",
+    jenis = "Sapi",
+    tanggalLahir = "2024-01-15",
+    harga = 18_500_000,
     status = "tersedia",
     createdAt = null,
     updatedAt = null
@@ -230,7 +243,7 @@ private val contohHewan = Hewan(
 private fun CatalogContentPreview() {
     TernakKUTheme {
         CatalogContent(
-            state = CatalogUiState(hewanList = listOf(contohHewan)),
+            state = CatalogUiState(hewanList = listOf(contohHewan), isLoading = false),
             onHewanClick = {},
             onAddClick = {},
             onLogout = {},
@@ -245,7 +258,7 @@ private fun CatalogContentPreview() {
 private fun CatalogContentEmptyPreview() {
     TernakKUTheme {
         CatalogContent(
-            state = CatalogUiState(hewanList = emptyList()),
+            state = CatalogUiState(hewanList = emptyList(), isLoading = false),
             onHewanClick = {},
             onAddClick = {},
             onLogout = {},
@@ -260,7 +273,10 @@ private fun CatalogContentEmptyPreview() {
 private fun CatalogContentErrorPreview() {
     TernakKUTheme {
         CatalogContent(
-            state = CatalogUiState(errorMessage = "Tidak dapat terhubung ke server. Pastikan backend sudah dijalankan."),
+            state = CatalogUiState(
+                isLoading = false,
+                errorMessage = "Tidak dapat terhubung ke server. Pastikan backend sudah dijalankan."
+            ),
             onHewanClick = {},
             onAddClick = {},
             onLogout = {},
@@ -276,21 +292,6 @@ private fun CatalogContentLoadingPreview() {
     TernakKUTheme {
         CatalogContent(
             state = CatalogUiState(isLoading = true),
-            onHewanClick = {},
-            onAddClick = {},
-            onLogout = {},
-            onQueryChange = {},
-            onRetry = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, name = "Katalog - pencarian tidak ketemu")
-@Composable
-private fun CatalogContentNoResultPreview() {
-    TernakKUTheme {
-        CatalogContent(
-            state = CatalogUiState(hewanList = listOf(contohHewan), query = "sapi"),
             onHewanClick = {},
             onAddClick = {},
             onLogout = {},
