@@ -17,9 +17,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ternakku.data.remote.SessionManager
-import com.example.ternakku.ui.screens.AddHewanScreen
 import com.example.ternakku.ui.screens.CatalogScreen
 import com.example.ternakku.ui.screens.DetailScreen
+import com.example.ternakku.ui.screens.HewanFormScreen
 import com.example.ternakku.ui.screens.LoginScreen
 import com.example.ternakku.viewmodel.SessionViewModel
 
@@ -101,11 +101,30 @@ fun AppNavHost(
 
         // ---------------- TAMBAH HEWAN ----------------
         composable(Routes.ADD_HEWAN) {
-            AddHewanScreen(
+            HewanFormScreen(
+                hewanId = null, // null = mode tambah
                 onBack = { navController.popBackStack() },
                 onSuccess = {
                     // Kembali ke daftar; CatalogScreen memuat ulang datanya
                     // sendiri setiap kali tampil, jadi data baru langsung muncul
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        // ---------------- EDIT HEWAN ----------------
+        composable(
+            route = Routes.EDIT_HEWAN,
+            arguments = listOf(navArgument(Routes.ARG_HEWAN_ID) { type = NavType.IntType })
+        ) { backStackEntry ->
+            val hewanId = backStackEntry.arguments?.getInt(Routes.ARG_HEWAN_ID) ?: 0
+
+            HewanFormScreen(
+                hewanId = hewanId, // berisi id = mode edit, form terisi data lama
+                onBack = { navController.popBackStack() },
+                onSuccess = {
+                    // Kembali ke detail; DetailScreen memuat ulang datanya
+                    // sendiri setiap kali tampil
                     navController.popBackStack()
                 }
             )
@@ -120,7 +139,8 @@ fun AppNavHost(
 
             DetailScreen(
                 hewanId = hewanId,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onEdit = { navController.navigate(Routes.hewanEdit(hewanId)) }
             )
         }
     }

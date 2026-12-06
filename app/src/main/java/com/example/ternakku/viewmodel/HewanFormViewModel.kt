@@ -14,37 +14,109 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * Kondisi form tambah hewan.
- * Error per isian dipisah supaya bisa ditampilkan di bawah field masing-masing.
+ * Kondisi form hewan. Dipakai untuk dua mode:
+ * - Tambah (id null)
+ * - Edit   (id terisi, form diisi data lama lebih dulu)
  */
-data class AddHewanUiState(
+data class HewanFormUiState(
+    val isEdit: Boolean = false,
+
+    // Kondisi saat mengambil data lama (khusus mode edit)
+    val isLoadingData: Boolean = false,
+    val loadErrorMessage: String? = null,
+
     val nama: String = "",
     val jenis: String = "",
     val tanggalLahir: String = "",
     val harga: String = "",
     val status: String = "tersedia",
 
+    // Error per isian
     val namaError: String? = null,
     val jenisError: String? = null,
     val tanggalError: String? = null,
     val hargaError: String? = null,
 
+    // Kondisi saat mengirim data
     val isLoading: Boolean = false,
-    // Error dari server (jaringan / validasi backend)
     val errorMessage: String? = null,
     val isSuccess: Boolean = false
 )
 
 /**
- * ViewModel form tambah hewan.
- * Alur: validasi semua isian -> kirim ke API -> berhasil/gagal.
+ * ViewModel satu form untuk tambah DAN edit hewan.
+ *
+ * Kalau [mulai] dipanggil dengan id, data lama diambil dulu lewat
+ * GET /api/v1/hewan/{id} lalu isian diisi otomatis.
+ * Saat menyimpan: id null -> POST (tambah), id ada -> PUT (ubah).
  */
-class AddHewanViewModel : ViewModel() {
+class HewanFormViewModel : ViewModel() {
 
     private val repository = HewanRepository()
 
-    private val _uiState = MutableStateFlow(AddHewanUiState())
-    val uiState: StateFlow<AddHewanUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(HewanFormUiState())
+    val uiState: StateFlow<HewanFormUiState> = _uiState.asStateFlow()
+
+    // Id yang sedang diedit; null berarti mode tambah
+    private var hewanId: Int? = null
+
+    // Penanda data lama sudah diambil, supaya tidak diambil ulang
+    // saat layar dibuat ulang (misal setelah rotasi)
+    private var sudahDimuat = false
+
+    /**
+     * Dipanggil sekali saat halaman dibuka.
+     * @param id null untuk tambah, berisi id untuk edit
+     */
+    fun mulai(id: Int?) {
+        if (id == null) {
+            hewanId = null
+            _uiState.update { it.copy(isEdit = false) }
+            return
+        }
+
+        _uiState.update { it.copy(isEdit = true) }
+
+        if (sudahDimuat && hewanId == id) return
+
+        hewanId = id
+        muatDataLama(id)
+    }
+
+    /** Ambil data lama lalu isi ke form */
+    private fun muatDataLama(id: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingData = true, loadErrorMessage = null) }
+
+            when (val result = repository.getById(id)) {
+                is ApiResult.Success -> {
+                    val hewan = result.data
+                    _uiState.update {
+                        it.copy(
+                            isLoadingData = false,
+                            nama = hewan.nama.orEmpty(),
+                            jenis = hewan.jenis.orEmpty(),
+                            tanggalLahir = hewan.tanggalLahir.orEmpty(),
+                            harga = hewan.harga?.toString().orEmpty(),
+                            status = hewan.status ?: "tersedia"
+                        )
+                    }
+                    sudahDimuat = true
+                }
+
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isLoadingData = false, loadErrorMessage = result.message)
+                }
+
+                ApiResult.Loading -> Unit
+            }
+        }
+    }
+
+    /** Tombol "Coba lagi" saat gagal mengambil data lama */
+    fun muatDataUlang() {
+        hewanId?.let { muatDataLama(it) }
+    }
 
     // Setiap kali isian diubah, error isian itu dihapus
     fun onNamaChange(value: String) {
@@ -60,7 +132,7 @@ class AddHewanViewModel : ViewModel() {
     }
 
     fun onHargaChange(value: String) {
-        // Hanya izinkan angka supaya tidak perlu validasi tambahan saat mengetik
+        // Hanya izinkan angka
         val hanyaAngka = value.filter { it.isDigit() }
         _uiState.update { it.copy(harga = hanyaAngka, hargaError = null, errorMessage = null) }
     }
@@ -73,8 +145,7 @@ class AddHewanViewModel : ViewModel() {
     fun simpan() {
         val state = _uiState.value
 
-        // Cegah klik ganda saat request masih berjalan
-        if (state.isLoading) return
+        if (state.isLoading || state.isLoadingData) return
 
         // 1. Cek semua isian dulu
         if (!validate(state)) return
@@ -91,8 +162,15 @@ class AddHewanViewModel : ViewModel() {
                 status = state.status
             )
 
-            // 3. Kirim ke server
-            when (val result = repository.create(request)) {
+            // 3. POST kalau tambah, PUT kalau edit
+            val id = hewanId
+            val result = if (id == null) {
+                repository.create(request)
+            } else {
+                repository.update(id, request)
+            }
+
+            when (result) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(isLoading = false, isSuccess = true)
                 }
@@ -107,7 +185,7 @@ class AddHewanViewModel : ViewModel() {
     }
 
     /** Mengisi error per isian; true kalau semua isian valid */
-    private fun validate(state: AddHewanUiState): Boolean {
+    private fun validate(state: HewanFormUiState): Boolean {
         val nama = state.nama.trim()
         val jenis = state.jenis.trim()
         val tanggal = state.tanggalLahir.trim()
@@ -151,7 +229,6 @@ class AddHewanViewModel : ViewModel() {
 
         return try {
             val hasil = format.parse(tanggal) ?: return false
-            // Cek balik: hasil format harus sama dengan input
             format.format(hasil) == tanggal
         } catch (e: Exception) {
             false

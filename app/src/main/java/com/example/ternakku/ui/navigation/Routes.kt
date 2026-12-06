@@ -17,6 +17,12 @@ object Routes {
     /** Halaman form tambah hewan */
     const val ADD_HEWAN = "hewan_tambah"
 
+    /** Halaman form edit hewan; {id} diisi nomor id hewan */
+    const val EDIT_HEWAN = "hewan_edit/{id}"
+
+    /** Membuat route edit untuk id tertentu, misal hewanEdit(3) -> "hewan_edit/3" */
+    fun hewanEdit(id: Int): String = "hewan_edit/$id"
+
     /** Nama argumen id pada route detail */
     const val ARG_HEWAN_ID = "id"
 

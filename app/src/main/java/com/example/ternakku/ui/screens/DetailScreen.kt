@@ -38,16 +38,19 @@ import com.example.ternakku.viewmodel.DetailViewModel
  *
  * @param hewanId id hewan yang dipilih dari halaman katalog
  * @param onBack kembali ke halaman katalog
+ * @param onEdit membuka form edit untuk hewan ini
  */
 @Composable
 fun DetailScreen(
     hewanId: Int,
     onBack: () -> Unit,
+    onEdit: () -> Unit,
     viewModel: DetailViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Muat data sekali saat halaman dibuka (atau saat id berubah)
+    // Dimuat setiap kali halaman ini tampil, jadi data ikut ter-update
+    // setelah user menyimpan perubahan lewat form edit.
     LaunchedEffect(hewanId) {
         viewModel.load(hewanId)
     }
@@ -55,6 +58,7 @@ fun DetailScreen(
     DetailContent(
         state = state,
         onBack = onBack,
+        onEdit = onEdit,
         onRetry = viewModel::retry
     )
 }
@@ -63,6 +67,7 @@ fun DetailScreen(
 private fun DetailContent(
     state: DetailUiState,
     onBack: () -> Unit,
+    onEdit: () -> Unit,
     onRetry: () -> Unit
 ) {
     val hewan = state.hewan
@@ -74,7 +79,7 @@ private fun DetailContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Bagian atas: tombol kembali
+            // Bagian atas: tombol kembali + tombol edit
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -83,6 +88,13 @@ private fun DetailContent(
             ) {
                 TextButton(onClick = onBack) {
                     Text(text = "Kembali")
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                // Edit baru bisa ditekan kalau datanya sudah termuat
+                TextButton(onClick = onEdit, enabled = hewan != null) {
+                    Text(text = "Edit")
                 }
             }
 
@@ -193,7 +205,12 @@ private val contohHewan = Hewan(
 @Composable
 private fun DetailContentPreview() {
     TernakKUTheme {
-        DetailContent(state = DetailUiState(hewan = contohHewan), onBack = {}, onRetry = {})
+        DetailContent(
+            state = DetailUiState(hewan = contohHewan),
+            onBack = {},
+            onEdit = {},
+            onRetry = {}
+        )
     }
 }
 
@@ -204,6 +221,7 @@ private fun DetailContentErrorPreview() {
         DetailContent(
             state = DetailUiState(errorMessage = "Tidak dapat terhubung ke server. Pastikan backend sudah dijalankan."),
             onBack = {},
+            onEdit = {},
             onRetry = {}
         )
     }
@@ -213,6 +231,11 @@ private fun DetailContentErrorPreview() {
 @Composable
 private fun DetailContentLoadingPreview() {
     TernakKUTheme {
-        DetailContent(state = DetailUiState(isLoading = true), onBack = {}, onRetry = {})
+        DetailContent(
+            state = DetailUiState(isLoading = true),
+            onBack = {},
+            onEdit = {},
+            onRetry = {}
+        )
     }
 }

@@ -1,0 +1,355 @@
+package com.example.ternakku.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ternakku.ui.theme.TernakKUTheme
+import com.example.ternakku.viewmodel.HewanFormUiState
+import com.example.ternakku.viewmodel.HewanFormViewModel
+
+/**
+ * Form hewan yang dipakai untuk TAMBAH dan EDIT.
+ *
+ * @param hewanId null = mode tambah, berisi id = mode edit
+ *                (data lama diambil dan langsung mengisi form)
+ * @param onBack kembali tanpa menyimpan
+ * @param onSuccess kembali setelah data berhasil disimpan
+ */
+@Composable
+fun HewanFormScreen(
+    hewanId: Int?,
+    onBack: () -> Unit,
+    onSuccess: () -> Unit,
+    viewModel: HewanFormViewModel = viewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Tentukan mode tambah/edit saat halaman dibuka
+    LaunchedEffect(hewanId) {
+        viewModel.mulai(hewanId)
+    }
+
+    // Setelah server menjawab sukses, kembali ke halaman sebelumnya
+    LaunchedEffect(state.isSuccess) {
+        if (state.isSuccess) onSuccess()
+    }
+
+    HewanFormContent(
+        state = state,
+        onNamaChange = viewModel::onNamaChange,
+        onJenisChange = viewModel::onJenisChange,
+        onTanggalChange = viewModel::onTanggalChange,
+        onHargaChange = viewModel::onHargaChange,
+        onStatusChange = viewModel::onStatusChange,
+        onSimpan = viewModel::simpan,
+        onRetryLoad = viewModel::muatDataUlang,
+        onBack = onBack
+    )
+}
+
+@Composable
+private fun HewanFormContent(
+    state: HewanFormUiState,
+    onNamaChange: (String) -> Unit,
+    onJenisChange: (String) -> Unit,
+    onTanggalChange: (String) -> Unit,
+    onHargaChange: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
+    onSimpan: () -> Unit,
+    onRetryLoad: () -> Unit,
+    onBack: () -> Unit
+) {
+    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 24.dp, vertical = 8.dp)
+        ) {
+            // Bagian atas
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack, enabled = !state.isLoading) {
+                    Text(text = "Kembali")
+                }
+            }
+
+            when {
+                // Mode edit: sedang mengambil data lama
+                state.isLoadingData -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                // Mode edit: gagal mengambil data lama
+                state.loadErrorMessage != null -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = state.loadErrorMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = onRetryLoad) {
+                            Text(text = "Coba lagi")
+                        }
+                    }
+                }
+
+                // Form siap dipakai
+                else -> FormIsi(
+                    state = state,
+                    onNamaChange = onNamaChange,
+                    onJenisChange = onJenisChange,
+                    onTanggalChange = onTanggalChange,
+                    onHargaChange = onHargaChange,
+                    onStatusChange = onStatusChange,
+                    onSimpan = onSimpan
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormIsi(
+    state: HewanFormUiState,
+    onNamaChange: (String) -> Unit,
+    onJenisChange: (String) -> Unit,
+    onTanggalChange: (String) -> Unit,
+    onHargaChange: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
+    onSimpan: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Judul berubah sesuai mode
+        Text(
+            text = if (state.isEdit) "Edit Hewan" else "Tambah Hewan",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        OutlinedTextField(
+            value = state.nama,
+            onValueChange = onNamaChange,
+            label = { Text("Nama hewan") },
+            singleLine = true,
+            enabled = !state.isLoading,
+            isError = state.namaError != null,
+            supportingText = state.namaError?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = state.jenis,
+            onValueChange = onJenisChange,
+            label = { Text("Jenis") },
+            singleLine = true,
+            enabled = !state.isLoading,
+            isError = state.jenisError != null,
+            supportingText = state.jenisError?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = state.tanggalLahir,
+            onValueChange = onTanggalChange,
+            label = { Text("Tanggal lahir") },
+            singleLine = true,
+            enabled = !state.isLoading,
+            isError = state.tanggalError != null,
+            supportingText = state.tanggalError?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = state.harga,
+            onValueChange = onHargaChange,
+            label = { Text("Harga") },
+            singleLine = true,
+            enabled = !state.isLoading,
+            isError = state.hargaError != null,
+            supportingText = state.hargaError?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Status",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = state.status == "tersedia",
+                onClick = { onStatusChange("tersedia") },
+                enabled = !state.isLoading,
+                label = { Text("Tersedia") }
+            )
+            FilterChip(
+                selected = state.status == "terjual",
+                onClick = { onStatusChange("terjual") },
+                enabled = !state.isLoading,
+                label = { Text("Terjual") }
+            )
+        }
+
+        // Pesan gagal dari server
+        if (state.errorMessage != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = state.errorMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = onSimpan,
+            enabled = !state.isLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            if (state.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            } else {
+                Text(text = "Simpan", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+// ---------------- Preview ----------------
+
+@Preview(showBackground = true, name = "Form - tambah (kosong)")
+@Composable
+private fun FormTambahPreview() {
+    TernakKUTheme {
+        HewanFormContent(
+            state = HewanFormUiState(),
+            onNamaChange = {},
+            onJenisChange = {},
+            onTanggalChange = {},
+            onHargaChange = {},
+            onStatusChange = {},
+            onSimpan = {},
+            onRetryLoad = {},
+            onBack = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Form - edit (terisi data lama)")
+@Composable
+private fun FormEditPreview() {
+    TernakKUTheme {
+        HewanFormContent(
+            state = HewanFormUiState(
+                isEdit = true,
+                nama = "Kambing Anubis",
+                jenis = "Kambing",
+                tanggalLahir = "2023-05-20",
+                harga = "45000000",
+                status = "tersedia"
+            ),
+            onNamaChange = {},
+            onJenisChange = {},
+            onTanggalChange = {},
+            onHargaChange = {},
+            onStatusChange = {},
+            onSimpan = {},
+            onRetryLoad = {},
+            onBack = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Form - error isian")
+@Composable
+private fun FormErrorPreview() {
+    TernakKUTheme {
+        HewanFormContent(
+            state = HewanFormUiState(
+                namaError = "Nama hewan wajib diisi",
+                jenisError = "Jenis hewan wajib diisi",
+                tanggalError = "Format tanggal harus YYYY-MM-DD, contoh 2023-05-20",
+                hargaError = "Harga wajib diisi"
+            ),
+            onNamaChange = {},
+            onJenisChange = {},
+            onTanggalChange = {},
+            onHargaChange = {},
+            onStatusChange = {},
+            onSimpan = {},
+            onRetryLoad = {},
+            onBack = {}
+        )
+    }
+}
