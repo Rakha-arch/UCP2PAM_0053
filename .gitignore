@@ -1,0 +1,5 @@
+# Dependensi Node.js - dipasang ulang dengan "npm install", tidak perlu di-commit
+node_modules/
+
+# Variabel environment berisi rahasia (password database, JWT secret)
+.env
