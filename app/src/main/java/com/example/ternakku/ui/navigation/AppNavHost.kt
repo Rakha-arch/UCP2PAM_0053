@@ -27,7 +27,7 @@ import com.example.ternakku.viewmodel.SessionViewModel
  * 2. Ada token   -> langsung ke halaman katalog
  * 3. Tidak ada   -> ke halaman login
  *
- * Selain itu, kalau server menjawab 401/403 untuk request yang butuh token,
+ * Kalau server menjawab 401/403 untuk request yang butuh token,
  * SessionManager mengirim sinyal, lalu di sini token dihapus dan user
  * dikembalikan ke halaman login.
  */
@@ -78,6 +78,9 @@ fun AppNavHost(
         // ---------------- KATALOG ----------------
         composable(Routes.CATALOG) {
             CatalogScreen(
+                onHewanClick = { _ ->
+                    // Halaman detail dibuat pada tahap berikutnya
+                },
                 onLogout = {
                     sessionViewModel.logout {
                         navController.navigate(Routes.LOGIN) {
