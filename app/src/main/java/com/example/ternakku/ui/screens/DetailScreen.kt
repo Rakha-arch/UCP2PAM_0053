@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +20,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -33,18 +39,18 @@ import com.example.ternakku.viewmodel.DetailViewModel
 
 /**
  * Halaman detail satu hewan.
- * Menampilkan kondisi memuat, gagal (dengan tombol coba lagi),
- * data tidak ditemukan, dan data lengkap.
  *
  * @param hewanId id hewan yang dipilih dari halaman katalog
  * @param onBack kembali ke halaman katalog
  * @param onEdit membuka form edit untuk hewan ini
+ * @param onDeleted kembali ke katalog setelah data berhasil dihapus
  */
 @Composable
 fun DetailScreen(
     hewanId: Int,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onDeleted: () -> Unit,
     viewModel: DetailViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -55,11 +61,17 @@ fun DetailScreen(
         viewModel.load(hewanId)
     }
 
+    // Setelah data terhapus, kembali ke daftar
+    LaunchedEffect(state.isDeleted) {
+        if (state.isDeleted) onDeleted()
+    }
+
     DetailContent(
         state = state,
         onBack = onBack,
         onEdit = onEdit,
-        onRetry = viewModel::retry
+        onRetry = viewModel::retry,
+        onHapus = viewModel::hapus
     )
 }
 
@@ -68,10 +80,14 @@ private fun DetailContent(
     state: DetailUiState,
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onHapus: () -> Unit
 ) {
     val hewan = state.hewan
     val errorMessage = state.errorMessage
+
+    // Status dialog konfirmasi hapus (hanya untuk tampilan)
+    var tampilkanDialog by remember { mutableStateOf(false) }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         Column(
@@ -79,7 +95,7 @@ private fun DetailContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Bagian atas: tombol kembali + tombol edit
+            // Bagian atas: tombol kembali + edit
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -92,7 +108,6 @@ private fun DetailContent(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Edit baru bisa ditekan kalau datanya sudah termuat
                 TextButton(onClick = onEdit, enabled = hewan != null) {
                     Text(text = "Edit")
                 }
@@ -148,9 +163,72 @@ private fun DetailContent(
                     DetailRow(label = "Tanggal lahir", value = formatTanggal(hewan.tanggalLahir))
                     DetailRow(label = "Harga", value = formatRupiah(hewan.harga))
                     DetailRow(label = "Status", value = hewan.status.orEmpty())
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Pesan gagal saat menghapus
+                    if (state.deleteErrorMessage != null) {
+                        Text(
+                            text = state.deleteErrorMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+
+                    if (state.isDeleting) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Menghapus...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        TextButton(onClick = { tampilkanDialog = true }) {
+                            Text(
+                                text = "Hapus hewan",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+
+    // Dialog konfirmasi sebelum benar-benar menghapus
+    if (tampilkanDialog) {
+        AlertDialog(
+            onDismissRequest = { tampilkanDialog = false },
+            title = { Text(text = "Hapus hewan?") },
+            text = {
+                Text(
+                    text = "Data \"${state.hewan?.nama.orEmpty()}\" akan dihapus permanen " +
+                        "dan tidak bisa dikembalikan."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        tampilkanDialog = false
+                        onHapus()
+                    }
+                ) {
+                    Text(text = "Hapus", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { tampilkanDialog = false }) {
+                    Text(text = "Batal")
+                }
+            }
+        )
     }
 }
 
@@ -209,7 +287,8 @@ private fun DetailContentPreview() {
             state = DetailUiState(hewan = contohHewan),
             onBack = {},
             onEdit = {},
-            onRetry = {}
+            onRetry = {},
+            onHapus = {}
         )
     }
 }
@@ -222,7 +301,8 @@ private fun DetailContentErrorPreview() {
             state = DetailUiState(errorMessage = "Tidak dapat terhubung ke server. Pastikan backend sudah dijalankan."),
             onBack = {},
             onEdit = {},
-            onRetry = {}
+            onRetry = {},
+            onHapus = {}
         )
     }
 }
@@ -235,7 +315,8 @@ private fun DetailContentLoadingPreview() {
             state = DetailUiState(isLoading = true),
             onBack = {},
             onEdit = {},
-            onRetry = {}
+            onRetry = {},
+            onHapus = {}
         )
     }
 }

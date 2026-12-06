@@ -17,12 +17,17 @@ import kotlinx.coroutines.launch
 data class DetailUiState(
     val isLoading: Boolean = false,
     val hewan: Hewan? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+
+    // Kondisi saat menghapus
+    val isDeleting: Boolean = false,
+    val deleteErrorMessage: String? = null,
+    val isDeleted: Boolean = false
 )
 
 /**
  * ViewModel halaman detail.
- * Data diambil berdasarkan id yang dikirim dari halaman katalog.
+ * Menangani memuat data, dan menghapus data setelah user mengonfirmasi.
  */
 class DetailViewModel : ViewModel() {
 
@@ -31,7 +36,7 @@ class DetailViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(DetailUiState())
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
 
-    // Id terakhir yang dimuat, dipakai tombol "Coba lagi"
+    // Id terakhir yang dimuat, dipakai tombol "Coba lagi" dan saat menghapus
     private var hewanId: Int? = null
 
     /** Dipanggil sekali saat halaman detail dibuka */
@@ -59,5 +64,31 @@ class DetailViewModel : ViewModel() {
     /** Muat ulang data yang sama setelah gagal */
     fun retry() {
         hewanId?.let { load(it) }
+    }
+
+    /**
+     * Hapus hewan yang sedang ditampilkan.
+     * Dipanggil HANYA setelah user menekan "Hapus" di dialog konfirmasi.
+     */
+    fun hapus() {
+        val id = hewanId ?: return
+
+        if (_uiState.value.isDeleting) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeleting = true, deleteErrorMessage = null) }
+
+            when (val result = repository.delete(id)) {
+                is ApiResult.Success -> _uiState.update {
+                    it.copy(isDeleting = false, isDeleted = true)
+                }
+
+                is ApiResult.Error -> _uiState.update {
+                    it.copy(isDeleting = false, deleteErrorMessage = result.message)
+                }
+
+                ApiResult.Loading -> Unit
+            }
+        }
     }
 }

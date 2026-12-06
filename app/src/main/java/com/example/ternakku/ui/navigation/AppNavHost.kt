@@ -140,7 +140,8 @@ fun AppNavHost(
             DetailScreen(
                 hewanId = hewanId,
                 onBack = { navController.popBackStack() },
-                onEdit = { navController.navigate(Routes.hewanEdit(hewanId)) }
+                onEdit = { navController.navigate(Routes.hewanEdit(hewanId)) },
+                onDeleted = { navController.popBackStack() }
             )
         }
     }
