@@ -64,7 +64,7 @@ object ErrorMapper {
         return when (error.code()) {
             400 -> serverMessage ?: "Data yang dikirim tidak valid. Periksa kembali isian Anda."
 
-            401 -> "Anda belum login. Silakan login terlebih dahulu."
+            401 -> unauthorizedMessage(serverMessage)
 
             403 -> "Sesi login sudah berakhir. Silakan login ulang."
 
@@ -76,6 +76,22 @@ object ErrorMapper {
             else -> serverMessage ?: "Permintaan gagal (kode ${error.code()})."
         }
     }
+
+    /**
+     * Backend memakai status 401 untuk dua hal yang berbeda:
+     * - login gagal            -> { "message": "Password salah" } / "User tidak ditemukan"
+     * - request tanpa token    -> { "message": "Akses ditolak, token tidak ada" }
+     *
+     * Pesan login diteruskan apa adanya karena memang informatif untuk pengguna.
+     * Pesan soal token diganti kalimat yang lebih ramah.
+     */
+    private fun unauthorizedMessage(serverMessage: String?): String = when {
+        serverMessage == null -> "Anda belum login. Silakan login terlebih dahulu."
+        serverMessage.contains("token", ignoreCase = true) ->
+            "Sesi login sudah berakhir. Silakan login ulang."
+        else -> serverMessage
+    }
+
 
     /**
      * Backend mengirim pesan error dalam beberapa bentuk:

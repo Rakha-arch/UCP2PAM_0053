@@ -66,10 +66,34 @@ class ErrorMapperTest {
     }
 
     @Test
-    fun `401 suruh login`() {
+    fun `401 karena password salah pakai pesan server`() {
+        assertEquals(
+            "Password salah",
+            ErrorMapper.toUserMessage(http(401, """{"message":"Password salah"}"""))
+        )
+    }
+
+    @Test
+    fun `401 karena user tidak ada pakai pesan server`() {
+        assertEquals(
+            "User tidak ditemukan",
+            ErrorMapper.toUserMessage(http(401, """{"message":"User tidak ditemukan"}"""))
+        )
+    }
+
+    @Test
+    fun `401 karena token tidak ada jadi kalimat sesi`() {
+        assertEquals(
+            "Sesi login sudah berakhir. Silakan login ulang.",
+            ErrorMapper.toUserMessage(http(401, """{"message":"Akses ditolak, token tidak ada"}"""))
+        )
+    }
+
+    @Test
+    fun `401 tanpa body`() {
         assertEquals(
             "Anda belum login. Silakan login terlebih dahulu.",
-            ErrorMapper.toUserMessage(http(401, """{"message":"Akses ditolak, token tidak ada"}"""))
+            ErrorMapper.toUserMessage(http(401))
         )
     }
 
