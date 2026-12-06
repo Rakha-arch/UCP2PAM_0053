@@ -71,7 +71,10 @@ class CatalogViewModel : ViewModel() {
 
     private val repository = HewanRepository()
 
-    private val _uiState = MutableStateFlow(CatalogUiState())
+    // Mulai dengan isLoading = true supaya layar langsung menampilkan spinner.
+    // Kalau tidak, frame pertama sempat menampilkan "Belum ada data hewan."
+    // sebelum LaunchedEffect memanggil loadData().
+    private val _uiState = MutableStateFlow(CatalogUiState(isLoading = true))
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()
 
     // Penanda data sudah pernah diambil dari server
@@ -86,7 +89,9 @@ class CatalogViewModel : ViewModel() {
      * akan memunculkan spinner dan menimpa daftar yang sudah tampil.
      */
     fun loadData() {
-        if (_uiState.value.isLoading) return
+        // Cukup penanda sudahDimuat; JANGAN cek isLoading di sini, karena
+        // state awal memang sudah isLoading = true dan pemuatan pertama
+        // akan ikut terblokir.
         if (sudahDimuat) return
 
         sudahDimuat = true

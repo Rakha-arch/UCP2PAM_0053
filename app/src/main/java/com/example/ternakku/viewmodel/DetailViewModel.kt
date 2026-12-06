@@ -33,7 +33,9 @@ class DetailViewModel : ViewModel() {
 
     private val repository = HewanRepository()
 
-    private val _uiState = MutableStateFlow(DetailUiState())
+    // Mulai dengan isLoading = true supaya frame pertama menampilkan spinner,
+    // bukan "Data hewan tidak ditemukan." sesaat sebelum data diambil.
+    private val _uiState = MutableStateFlow(DetailUiState(isLoading = true))
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
 
     // Id terakhir yang dimuat, dipakai tombol "Coba lagi" dan saat menghapus
@@ -46,10 +48,11 @@ class DetailViewModel : ViewModel() {
     /** Dipanggil sekali saat halaman detail dibuka */
     fun load(id: Int) {
         hewanId = id
-        if (_uiState.value.isLoading) return
 
         // Data id ini sudah ada: jangan ambil ulang, supaya layar tidak
-        // "reset" jadi spinner ketika diputar
+        // "reset" jadi spinner ketika diputar.
+        // Catatan: tidak perlu cek isLoading di sini, karena state awal
+        // memang sudah isLoading = true (lihat _uiState di atas).
         if (idDimuat == id) return
         idDimuat = id
 

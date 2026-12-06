@@ -54,7 +54,9 @@ class HewanFormViewModel : ViewModel() {
 
     private val repository = HewanRepository()
 
-    private val _uiState = MutableStateFlow(HewanFormUiState())
+    // Mulai dengan isLoadingData = true supaya frame pertama menampilkan
+    // spinner, bukan form kosong sesaat sebelum data lama terisi (mode edit).
+    private val _uiState = MutableStateFlow(HewanFormUiState(isLoadingData = true))
     val uiState: StateFlow<HewanFormUiState> = _uiState.asStateFlow()
 
     // Id yang sedang diedit; null berarti mode tambah
@@ -71,7 +73,8 @@ class HewanFormViewModel : ViewModel() {
     fun mulai(id: Int?) {
         if (id == null) {
             hewanId = null
-            _uiState.update { it.copy(isEdit = false) }
+            // Mode tambah tidak perlu mengambil data apa pun
+            _uiState.update { it.copy(isEdit = false, isLoadingData = false) }
             return
         }
 
