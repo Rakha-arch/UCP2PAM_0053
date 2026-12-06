@@ -1,5 +1,6 @@
 package com.example.ternakku.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,9 +22,8 @@ import com.example.ternakku.ui.theme.StatusTerjual
 import com.example.ternakku.ui.theme.StatusTersedia
 
 /**
- * Kartu satu data hewan untuk ditampilkan di halaman katalog.
- *
- * @param onClick dipanggil saat kartu disentuh (menuju halaman detail)
+ * Kartu satu hewan di halaman katalog.
+ * Menampilkan nama, jenis, umur (dihitung dari tanggal lahir), dan harga.
  */
 @Composable
 fun HewanCard(
@@ -32,10 +31,13 @@ fun HewanCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable { onClick() },
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
 
@@ -46,21 +48,22 @@ fun HewanCard(
             ) {
                 Text(
                     text = hewan.nama.orEmpty(),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f)
                 )
                 StatusChip(status = hewan.status)
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
+            // Jenis dan umur
             Text(
-                text = hewan.jenis.orEmpty(),
+                text = "${hewan.jenis.orEmpty()} · ${formatUmur(hewan.tanggalLahir)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = formatRupiah(hewan.harga),
@@ -71,13 +74,13 @@ fun HewanCard(
     }
 }
 
-/** Label kecil "tersedia" / "terjual" dengan warna berbeda. Dipakai juga di halaman detail. */
+/** Label kecil "tersedia" / "terjual". Dipakai juga di halaman detail. */
 @Composable
 fun StatusChip(status: String?) {
     val warna = if (status.equals("terjual", ignoreCase = true)) StatusTerjual else StatusTersedia
 
     Surface(
-        color = warna.copy(alpha = 0.15f),
+        color = warna.copy(alpha = 0.14f),
         shape = RoundedCornerShape(50)
     ) {
         Text(
