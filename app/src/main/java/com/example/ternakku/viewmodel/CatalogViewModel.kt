@@ -37,10 +37,8 @@ class CatalogViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(CatalogUiState())
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()
 
-    init {
-        loadData()
-    }
-
+    // Catatan: data TIDAK dimuat di init, melainkan dipicu CatalogScreen
+    // setiap kali halaman tampil, supaya daftar ter-update setelah menambah data.
     fun loadData() {
         // Cegah request ganda saat tombol ditekan berkali-kali
         if (_uiState.value.isLoading) return

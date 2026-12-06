@@ -10,16 +10,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,18 +39,30 @@ import com.example.ternakku.viewmodel.CatalogViewModel
  * Halaman daftar katalog hewan.
  * Menampilkan empat kondisi: memuat, kosong, gagal (dengan tombol coba lagi),
  * dan berisi daftar hewan.
+ *
+ * @param onHewanClick membuka halaman detail hewan
+ * @param onAddClick membuka form tambah hewan
+ * @param onLogout keluar dari akun
  */
 @Composable
 fun CatalogScreen(
     onHewanClick: (Int) -> Unit,
+    onAddClick: () -> Unit,
     onLogout: () -> Unit,
     viewModel: CatalogViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // Dimuat setiap kali halaman ini tampil, sehingga daftar ikut ter-update
+    // setelah user selesai menambah data di halaman lain.
+    LaunchedEffect(Unit) {
+        viewModel.loadData()
+    }
+
     CatalogContent(
         state = state,
         onHewanClick = onHewanClick,
+        onAddClick = onAddClick,
         onLogout = onLogout,
         onRetry = viewModel::loadData
     )
@@ -59,10 +72,21 @@ fun CatalogScreen(
 private fun CatalogContent(
     state: CatalogUiState,
     onHewanClick: (Int) -> Unit,
+    onAddClick: () -> Unit,
     onLogout: () -> Unit,
     onRetry: () -> Unit
 ) {
-    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAddClick) {
+                Text(
+                    text = "+",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+            }
+        }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -129,7 +153,9 @@ private fun CatalogContent(
                 // 4. Ada data
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    // Padding bawah dilebihkan supaya kartu terakhir tidak
+                    // tertutup tombol tambah (+)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(state.hewanList) { hewan ->
@@ -177,6 +203,7 @@ private fun CatalogContentPreview() {
         CatalogContent(
             state = CatalogUiState(hewanList = listOf(contohHewan)),
             onHewanClick = {},
+            onAddClick = {},
             onLogout = {},
             onRetry = {}
         )
@@ -190,6 +217,7 @@ private fun CatalogContentEmptyPreview() {
         CatalogContent(
             state = CatalogUiState(hewanList = emptyList()),
             onHewanClick = {},
+            onAddClick = {},
             onLogout = {},
             onRetry = {}
         )
@@ -203,6 +231,7 @@ private fun CatalogContentErrorPreview() {
         CatalogContent(
             state = CatalogUiState(errorMessage = "Tidak dapat terhubung ke server. Pastikan backend sudah dijalankan."),
             onHewanClick = {},
+            onAddClick = {},
             onLogout = {},
             onRetry = {}
         )
@@ -216,6 +245,7 @@ private fun CatalogContentLoadingPreview() {
         CatalogContent(
             state = CatalogUiState(isLoading = true),
             onHewanClick = {},
+            onAddClick = {},
             onLogout = {},
             onRetry = {}
         )

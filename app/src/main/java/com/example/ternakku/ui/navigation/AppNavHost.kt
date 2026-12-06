@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.ternakku.data.remote.SessionManager
+import com.example.ternakku.ui.screens.AddHewanScreen
 import com.example.ternakku.ui.screens.CatalogScreen
 import com.example.ternakku.ui.screens.DetailScreen
 import com.example.ternakku.ui.screens.LoginScreen
@@ -84,6 +85,9 @@ fun AppNavHost(
                 onHewanClick = { id ->
                     navController.navigate(Routes.hewanDetail(id))
                 },
+                onAddClick = {
+                    navController.navigate(Routes.ADD_HEWAN)
+                },
                 onLogout = {
                     sessionViewModel.logout {
                         navController.navigate(Routes.LOGIN) {
@@ -91,6 +95,18 @@ fun AppNavHost(
                             launchSingleTop = true
                         }
                     }
+                }
+            )
+        }
+
+        // ---------------- TAMBAH HEWAN ----------------
+        composable(Routes.ADD_HEWAN) {
+            AddHewanScreen(
+                onBack = { navController.popBackStack() },
+                onSuccess = {
+                    // Kembali ke daftar; CatalogScreen memuat ulang datanya
+                    // sendiri setiap kali tampil, jadi data baru langsung muncul
+                    navController.popBackStack()
                 }
             )
         }

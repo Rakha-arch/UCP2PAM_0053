@@ -14,6 +14,9 @@ object Routes {
     /** Halaman detail hewan; {id} diisi nomor id hewan */
     const val HEWAN_DETAIL = "hewan/{id}"
 
+    /** Halaman form tambah hewan */
+    const val ADD_HEWAN = "hewan_tambah"
+
     /** Nama argumen id pada route detail */
     const val ARG_HEWAN_ID = "id"
 
