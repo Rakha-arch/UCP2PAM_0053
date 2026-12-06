@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ucp2andro"
+    namespace = "com.example.ternakku"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.ucp2andro"
+        applicationId = "com.example.ternakku"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    // Compose (Material 3)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -44,7 +45,25 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+
+    // Lifecycle + ViewModel
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+
+    // Navigation Compose
+    implementation(libs.androidx.navigation.compose)
+
+    // Retrofit + Gson + OkHttp logging
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp.logging.interceptor)
+    implementation(libs.gson)
+
+    // DataStore (simpan token JWT)
+    implementation(libs.androidx.datastore.preferences)
+
+    // Test
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

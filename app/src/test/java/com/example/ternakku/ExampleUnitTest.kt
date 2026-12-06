@@ -1,4 +1,4 @@
-package com.example.ucp2andro
+package com.example.ternakku
 
 import org.junit.Test
 

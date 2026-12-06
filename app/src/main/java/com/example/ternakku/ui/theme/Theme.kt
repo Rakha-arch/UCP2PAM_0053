@@ -1,4 +1,4 @@
-package com.example.ucp2andro.ui.theme
+package com.example.ternakku.ui.theme
 
 import android.app.Activity
 import android.os.Build
@@ -34,7 +34,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun Ucp2AndroTheme(
+fun TernakKUTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ucp2 andro"
+rootProject.name = "TernakKU"
 include(":app")

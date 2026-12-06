@@ -1,4 +1,4 @@
-package com.example.ucp2andro.ui.theme
+package com.example.ternakku.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
