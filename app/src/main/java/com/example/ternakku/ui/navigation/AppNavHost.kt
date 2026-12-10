@@ -20,6 +20,7 @@ import com.example.ternakku.data.remote.SessionManager
 import com.example.ternakku.ui.screens.CatalogScreen
 import com.example.ternakku.ui.screens.DetailScreen
 import com.example.ternakku.ui.screens.HewanFormScreen
+import com.example.ternakku.ui.screens.RegisterScreen
 import com.example.ternakku.ui.screens.LoginScreen
 import com.example.ternakku.viewmodel.SessionViewModel
 
@@ -87,6 +88,21 @@ fun AppNavHost(
                     navController.navigate(Routes.CATALOG) {
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }
+                },
+                onRegister = {
+                    // Pindah ke halaman daftar akun
+                    navController.navigate(Routes.REGISTER)
+                }
+            )
+        }
+
+        // ---------------- DAFTAR AKUN ----------------
+        composable(Routes.REGISTER) {
+            RegisterScreen(
+                // Kembali ke halaman masuk, baik lewat tautan, tombol back,
+                // maupun setelah pendaftaran berhasil
+                onBackToLogin = {
+                    navController.popBackStack(Routes.LOGIN, inclusive = false)
                 }
             )
         }

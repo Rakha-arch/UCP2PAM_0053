@@ -3,6 +3,7 @@ package com.example.ternakku.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,10 +45,12 @@ import com.example.ternakku.viewmodel.LoginViewModel
  * Halaman login.
  *
  * @param onLoginSuccess dipanggil setelah login berhasil
+ * @param onRegister dipanggil saat pengguna menekan tautan "Daftar"
  */
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
+    onRegister: () -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -59,7 +63,8 @@ fun LoginScreen(
         state = state,
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
-        onLoginClick = viewModel::login
+        onLoginClick = viewModel::login,
+        onRegister = onRegister
     )
 }
 
@@ -68,7 +73,8 @@ private fun LoginContent(
     state: LoginUiState,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
-    onLoginClick: () -> Unit
+    onLoginClick: () -> Unit,
+    onRegister: () -> Unit
 ) {
     val errorMessage = state.errorMessage
 
@@ -193,7 +199,24 @@ private fun LoginContent(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Tautan ke halaman daftar akun
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "Belum punya akun?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(onClick = onRegister, enabled = !state.isLoading) {
+                    Text(text = "Daftar", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = "© 2026 TernakKU · Akses hanya untuk pengguna terautentikasi",
@@ -226,7 +249,8 @@ private fun LoginContentPreview() {
             state = LoginUiState(email = "peternak@ternakku.id", password = "12345678"),
             onEmailChange = {},
             onPasswordChange = {},
-            onLoginClick = {}
+            onLoginClick = {},
+            onRegister = {}
         )
     }
 }
@@ -243,7 +267,8 @@ private fun LoginContentErrorPreview() {
             ),
             onEmailChange = {},
             onPasswordChange = {},
-            onLoginClick = {}
+            onLoginClick = {},
+            onRegister = {}
         )
     }
 }
