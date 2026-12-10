@@ -26,6 +26,13 @@ const Hewan = sequelize.define('Hewan', {
   status: {
     type: DataTypes.ENUM('tersedia', 'terjual'),
     defaultValue: 'tersedia'
+  },
+  // Pemilik data. Diisi otomatis oleh server dari token JWT,
+  // bukan dari input pengguna. Dengan begitu setiap akun hanya
+  // melihat dan mengubah hewan miliknya sendiri.
+  userId: {
+    type: DataTypes.UUID,
+    allowNull: true
   }
 });
 

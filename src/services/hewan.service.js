@@ -1,11 +1,16 @@
 const { db } = require('../models');
 
+/**
+ * Semua method menerima userId (id akun pemilik) supaya data antar akun
+ * terpisah: setiap pengguna hanya melihat dan mengubah hewannya sendiri.
+ */
 class HewanService {
-  static async create(payload) {
+  static async create(payload, userId) {
     const t = await db.sequelize.transaction();
     try {
-      const hewan = await db.Hewan.create(payload, { transaction: t });
-      
+      // userId ditaruh paling akhir agar tidak bisa ditimpa dari body request
+      const hewan = await db.Hewan.create({ ...payload, userId }, { transaction: t });
+
       await t.commit();
       return hewan;
     } catch (error) {
@@ -14,25 +19,31 @@ class HewanService {
     }
   }
 
-  static async getAll() {
+  static async getAll(userId) {
     return await db.Hewan.findAll({
+      where: { userId },
       order: [['createdAt', 'DESC']]
     });
   }
 
-  static async getById(id, transaction = null) {
-    const hewan = await db.Hewan.findByPk(id, { transaction });
+  static async getById(id, userId, transaction = null) {
+    const hewan = await db.Hewan.findOne({
+      where: { id, userId },
+      transaction
+    });
     if (!hewan) throw new Error('Hewan tidak ditemukan');
     return hewan;
   }
 
-  static async update(id, payload) {
+  static async update(id, payload, userId) {
     const t = await db.sequelize.transaction();
     try {
-      const hewan = await this.getById(id, t); 
-      
-      const updatedHewan = await hewan.update(payload, { transaction: t });
-      
+      const hewan = await this.getById(id, userId, t);
+
+      // userId tidak boleh diubah lewat update
+      const { userId: _abaikan, ...dataBaru } = payload;
+      const updatedHewan = await hewan.update(dataBaru, { transaction: t });
+
       await t.commit();
       return updatedHewan;
     } catch (error) {
@@ -41,12 +52,12 @@ class HewanService {
     }
   }
 
-  static async delete(id) {
+  static async delete(id, userId) {
     const t = await db.sequelize.transaction();
     try {
-      const hewan = await this.getById(id, t);
+      const hewan = await this.getById(id, userId, t);
       await hewan.destroy({ transaction: t });
-      
+
       await t.commit();
       return { message: 'Data hewan berhasil dihapus' };
     } catch (error) {
